@@ -67,9 +67,9 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('onerror');
   });
 
-  it('rewrites relative image paths to md-asset protocol when filePath is given', () => {
+  it('rewrites relative image paths to asset protocol when filePath is given', () => {
     const md = '![Diagram](./assets/arch.png)';
     const { html } = renderMarkdown(md, 'C:\\docs\\guide.md');
-    expect(html).toContain('md-asset://file?base=');
+    expect(html).toContain('asset://localhost/');
   });
 });

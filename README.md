@@ -1,11 +1,12 @@
 # MarkLens
 
-An open-source, installable, cross-platform desktop **Markdown viewer and lightweight editor** built with Electron, React, TypeScript, and Vite.
+An open-source, ultra-lightweight (~8 MB), installable cross-platform desktop **Markdown viewer and lightweight editor** built with **Tauri v2 (Rust)**, React, TypeScript, and Vite.
 
-Designed for engineers, technical writers, and readers who want `.md` files to render cleanly, accurately, and fast—offline, with native OS file association.
+Designed for engineers, technical writers, and readers who want `.md` files to render cleanly, accurately, and instantly—offline, with native OS file association and minimal disk/memory footprint.
 
 ## Features
 
+- **Tiny Footprint**: Uses your OS native WebView (WebView2 on Windows, WebKit on macOS/Linux) via Tauri v2 instead of bundling a 200+ MB Chromium browser.
 - **Accurate Markdown Rendering**: Full CommonMark & GitHub Flavored Markdown (GFM) including tables, strikethrough, autolinks, task lists, footnotes, and GitHub-style alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`).
 - **Syntax Highlighting**: Powered by `highlight.js` with language badges and one-click code copy.
 - **Mathematics (KaTeX)**: Inline (`$...$`) and display (`$$...$$`) LaTeX math rendering without misinterpreting currency symbols.
@@ -16,8 +17,8 @@ Designed for engineers, technical writers, and readers who want `.md` files to r
 - **Multi-Tab & Workspace Sidebar**: Open multiple documents, browse Markdown folders, drag-and-drop files, and auto-reload when files change on disk.
 - **Live Outline (TOC)**: Auto-generated Table of Contents with active section tracking.
 - **Themes & Typography**: System, Light, Dark, and Sepia themes; Compact/Standard/Wide reading widths; Sans/Serif/Mono font options; zoom controls.
-- **Search & Export**: In-document find (`Ctrl+F`) with match highlighting, plus **Export to PDF**, **Export to HTML**, and clean **Print** styling.
-- **Secure by Design**: Context-isolated Electron renderer (`nodeIntegration: false`, `sandbox: true`) and DOMPurify HTML sanitization.
+- **Search & Export**: In-document find (`Ctrl+F`) with match highlighting, plus **Export to HTML** and clean **Print / Save as PDF** styling.
+- **Secure by Design**: Rust backend with scoped Tauri v2 capabilities and DOMPurify HTML sanitization.
 
 ## Keyboard Shortcuts
 
@@ -32,21 +33,25 @@ Designed for engineers, technical writers, and readers who want `.md` files to r
 | `Ctrl+B` | Toggle Workspace Sidebar |
 | `Ctrl+Shift+B` | Toggle Table of Contents |
 | `Ctrl+W` | Close Active Tab |
-| `Ctrl+P` | Print Document |
+| `Ctrl+P` | Print / Save as PDF |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom In / Out / Reset |
 
 ## Development
 
 ### Prerequisites
 
-- Node.js 20+
-- npm 10+
+- Node.js 20+ & npm 10+
+- Rust toolchain (`rustup` + `cargo`)
+- Platform build tools:
+  - **Windows**: Visual Studio C++ Build Tools (Desktop development with C++) & WebView2 (pre-installed on Windows 10/11)
+  - **macOS**: Xcode Command Line Tools
+  - **Linux**: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`
 
 ### Run Locally
 
 ```bash
 npm install
-npm run dev
+npm run tauri:dev
 ```
 
 ### Run Tests & Type Check
@@ -58,20 +63,13 @@ npm test
 
 ## Building Installers
 
-Build native installers for your platform using `electron-builder`:
+Build native installers for your platform (~4–10 MB):
 
 ```bash
-# Windows (NSIS Installer + Portable .exe)
-npm run dist:win
-
-# macOS (.dmg + .zip)
-npm run dist:mac
-
-# Linux (AppImage + .deb)
-npm run dist:linux
+npm run tauri:build
 ```
 
-Packaged installers are written to the `release/` directory. Installing MarkLens registers `.md`, `.markdown`, `.mdown`, and `.mkd` file associations automatically.
+Installers are generated in `src-tauri/target/release/bundle/` (`.exe` NSIS & `.msi` on Windows, `.dmg` on macOS, `.AppImage` & `.deb` on Linux) with automatic `.md`, `.markdown`, `.mdown`, and `.mkd` file associations.
 
 ## Contributing
 

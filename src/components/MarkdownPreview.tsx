@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import { ChevronDown, ChevronRight, FileCode2 } from 'lucide-react';
+import { desktopApi } from '../lib/desktopApi';
 
 interface MarkdownPreviewProps {
   html: string;
@@ -224,11 +225,7 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
       }
 
       if (/^(https?:|mailto:)/i.test(href)) {
-        if (window.marklens) {
-          window.marklens.openExternal(href);
-        } else {
-          window.open(href, '_blank', 'noopener,noreferrer');
-        }
+        desktopApi.openExternal(href);
         return;
       }
 

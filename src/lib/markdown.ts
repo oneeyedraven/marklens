@@ -9,6 +9,7 @@ import hljs from 'highlight.js';
 import katex from 'katex';
 import DOMPurify from 'dompurify';
 import { parseFrontmatter } from './frontmatter';
+import { toAssetUrl } from './desktopApi';
 
 export interface TocItem {
   id: string;
@@ -49,10 +50,25 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function getDirname(filePath: string): string {
-  const normalized = filePath.replace(/\\/g, '/');
-  const idx = normalized.lastIndexOf('/');
-  return idx >= 0 ? filePath.slice(0, idx) : filePath;
+function resolveRelativePath(baseFilePath: string, relativeSrc: string): string {
+  const cleanRel = decodeURIComponent(relativeSrc).split('?')[0].split('#')[0];
+  const isWindows = /^[a-zA-Z]:[\\/]/.test(baseFilePath);
+  const baseNorm = baseFilePath.replace(/\\/g, '/');
+  const lastSlash = baseNorm.lastIndexOf('/');
+  const baseDir = lastSlash >= 0 ? baseNorm.slice(0, lastSlash) : '';
+  const combined = `${baseDir}/${cleanRel.replace(/\\/g, '/')}`;
+
+  const parts = combined.split('/');
+  const resolved: string[] = [];
+  for (const part of parts) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (resolved.length > (isWindows ? 1 : 0)) resolved.pop();
+    } else {
+      resolved.push(part);
+    }
+  }
+  return isWindows ? resolved.join('\\') : `/${resolved.join('/')}`;
 }
 
 /**
@@ -378,7 +394,7 @@ export function renderMarkdown(rawMarkdown: string, filePath?: string | null): R
     );
   };
 
-  // Resolve relative image paths via md-asset:// protocol when viewing a local file
+  // Resolve relative image paths via Tauri asset protocol when viewing a local file
   const defaultImageRender =
     md.renderer.rules.image ||
     ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
@@ -389,11 +405,10 @@ export function renderMarkdown(rawMarkdown: string, filePath?: string | null): R
     if (
       src &&
       filePath &&
-      !/^(https?:|data:|blob:|md-asset:|mailto:)/i.test(src)
+      !/^(https?:|data:|blob:|asset:|mailto:)/i.test(src)
     ) {
-      const baseDir = getDirname(filePath);
-      const assetUrl = `md-asset://file?base=${encodeURIComponent(baseDir)}&rel=${encodeURIComponent(src)}`;
-      token.attrSet('src', assetUrl);
+      const resolvedPath = resolveRelativePath(filePath, src);
+      token.attrSet('src', toAssetUrl(resolvedPath));
     }
     token.attrSet('loading', 'lazy');
     return defaultImageRender(tokens, idx, options, env, self);
@@ -430,7 +445,7 @@ export function renderMarkdown(rawMarkdown: string, filePath?: string | null): R
       'columnalign',
       'rowalign',
     ],
-    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|data|blob|md-asset):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|data|blob|asset):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
   });
 
   return {

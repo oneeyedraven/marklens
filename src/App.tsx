@@ -27,7 +27,7 @@ import { Sidebar } from './components/Sidebar';
 import { TocPanel } from './components/TocPanel';
 import { FindBar } from './components/FindBar';
 import { ShortcutsModal } from './components/ShortcutsModal';
-import type { FileData, FolderData } from './types/electron';
+import { desktopApi, type FileData, type FolderData } from './lib/desktopApi';
 
 type ThemeMode = 'system' | 'light' | 'dark' | 'sepia';
 type ViewMode = 'reader' | 'split' | 'editor';
@@ -198,7 +198,7 @@ export const App: React.FC = () => {
   const openFileData = useCallback(
     (file: FileData) => {
       addRecentFile(file.filePath);
-      window.marklens?.watchFile(file.filePath);
+      desktopApi.watchFile(file.filePath);
 
       setTabs((prev) => {
         const existing = prev.find(
@@ -233,9 +233,8 @@ export const App: React.FC = () => {
 
   const openFileByPath = useCallback(
     async (filePath: string) => {
-      if (!window.marklens) return;
       try {
-        const data = await window.marklens.readFile(filePath);
+        const data = await desktopApi.readFile(filePath);
         openFileData(data);
       } catch {
         showToastMessage(`Could not open file: ${getBaseName(filePath)}`);
@@ -245,16 +244,14 @@ export const App: React.FC = () => {
   );
 
   const handleOpenFileDialog = useCallback(async () => {
-    if (!window.marklens) return;
-    const files = await window.marklens.openFileDialog();
+    const files = await desktopApi.openFileDialog();
     for (const f of files) {
       openFileData(f);
     }
   }, [openFileData]);
 
   const handleOpenFolderDialog = useCallback(async () => {
-    if (!window.marklens) return;
-    const result = await window.marklens.openFolderDialog();
+    const result = await desktopApi.openFolderDialog();
     if (result) {
       setFolder(result);
       setShowSidebar(true);
@@ -262,8 +259,8 @@ export const App: React.FC = () => {
   }, []);
 
   const handleRefreshFolder = useCallback(async () => {
-    if (!window.marklens || !folder) return;
-    const refreshed = await window.marklens.getFolderTree(folder.rootPath);
+    if (!folder) return;
+    const refreshed = await desktopApi.getFolderTree(folder.rootPath);
     setFolder(refreshed);
     showToastMessage('Workspace refreshed');
   }, [folder, showToastMessage]);
@@ -301,9 +298,9 @@ export const App: React.FC = () => {
   }, [tabs]);
 
   const handleSave = useCallback(async () => {
-    if (!activeTab || !window.marklens) return;
+    if (!activeTab) return;
     if (activeTab.filePath) {
-      await window.marklens.saveFile(activeTab.filePath, activeTab.content);
+      await desktopApi.saveFile(activeTab.filePath, activeTab.content);
       setTabs((prev) =>
         prev.map((t) =>
           t.id === activeTab.id
@@ -313,11 +310,11 @@ export const App: React.FC = () => {
       );
       showToastMessage(`Saved ${activeTab.title}`);
     } else {
-      const res = await window.marklens.saveFileAs(activeTab.title, activeTab.content);
+      const res = await desktopApi.saveFileAs(activeTab.title, activeTab.content);
       if (res.success && res.filePath) {
         const newPath = res.filePath;
         addRecentFile(newPath);
-        window.marklens.watchFile(newPath);
+        desktopApi.watchFile(newPath);
         setTabs((prev) =>
           prev.map((t) =>
             t.id === activeTab.id
@@ -338,12 +335,12 @@ export const App: React.FC = () => {
   }, [activeTab, addRecentFile, showToastMessage]);
 
   const handleSaveAs = useCallback(async () => {
-    if (!activeTab || !window.marklens) return;
-    const res = await window.marklens.saveFileAs(activeTab.title, activeTab.content);
+    if (!activeTab) return;
+    const res = await desktopApi.saveFileAs(activeTab.title, activeTab.content);
     if (res.success && res.filePath) {
       const newPath = res.filePath;
       addRecentFile(newPath);
-      window.marklens.watchFile(newPath);
+      desktopApi.watchFile(newPath);
       setTabs((prev) =>
         prev.map((t) =>
           t.id === activeTab.id
@@ -372,7 +369,7 @@ export const App: React.FC = () => {
         if (!confirmed) return;
       }
       if (target?.filePath) {
-        window.marklens?.unwatchFile(target.filePath);
+        desktopApi.unwatchFile(target.filePath);
       }
 
       setTabs((prev) => {
@@ -393,20 +390,16 @@ export const App: React.FC = () => {
     return renderMarkdown(activeTab.content, activeTab.filePath);
   }, [activeTab?.content, activeTab?.filePath]);
 
-  const handleExportPdf = useCallback(async () => {
+  const handleExportPdf = useCallback(() => {
     setShowExportMenu(false);
-    if (!activeTab || !window.marklens) return;
-    const res = await window.marklens.exportPdf(activeTab.title);
-    if (res.success && res.filePath) {
-      showToastMessage(`Exported PDF: ${getBaseName(res.filePath)}`);
-    }
-  }, [activeTab, showToastMessage]);
+    desktopApi.printDocument();
+  }, []);
 
   const handleExportHtml = useCallback(async () => {
     setShowExportMenu(false);
-    if (!activeTab || !rendered || !window.marklens) return;
+    if (!activeTab || !rendered) return;
     const fullHtml = buildStandaloneHtml(activeTab.title, rendered.html, effectiveTheme);
-    const res = await window.marklens.exportHtml(activeTab.title, fullHtml);
+    const res = await desktopApi.exportHtml(activeTab.title, fullHtml);
     if (res.success && res.filePath) {
       showToastMessage(`Exported HTML: ${getBaseName(res.filePath)}`);
     }
@@ -414,20 +407,16 @@ export const App: React.FC = () => {
 
   const handlePrint = useCallback(() => {
     setShowExportMenu(false);
-    if (window.marklens) {
-      window.marklens.printDocument();
-    } else {
-      window.print();
-    }
+    desktopApi.printDocument();
   }, []);
 
   const handleOpenRelativeLink = useCallback(
     async (href: string) => {
-      if (!activeTab?.filePath || !window.marklens) {
+      if (!activeTab?.filePath) {
         showToastMessage(`Cannot resolve relative link: ${href}`);
         return;
       }
-      const data = await window.marklens.resolveAndReadRelativeFile(activeTab.filePath, href);
+      const data = await desktopApi.resolveAndReadRelativeFile(activeTab.filePath, href);
       if (data) {
         openFileData(data);
       } else {
@@ -437,15 +426,13 @@ export const App: React.FC = () => {
     [activeTab?.filePath, openFileData, showToastMessage]
   );
 
-  // Subscribe to Electron main process events
+  // Subscribe to Tauri backend events
   useEffect(() => {
-    if (!window.marklens) return;
-
-    const unsubOpen = window.marklens.onOpenExternalFile((file) => {
+    const unsubOpen = desktopApi.onOpenExternalFile((file) => {
       openFileData(file);
     });
 
-    const unsubDisk = window.marklens.onFileChangedOnDisk((file) => {
+    const unsubDisk = desktopApi.onFileChangedOnDisk((file) => {
       setTabs((prev) =>
         prev.map((t) => {
           if (!t.filePath || t.filePath.toLowerCase() !== file.filePath.toLowerCase()) {
@@ -460,7 +447,7 @@ export const App: React.FC = () => {
       );
     });
 
-    window.marklens.signalReady();
+    desktopApi.signalReady();
 
     return () => {
       unsubOpen();
@@ -534,7 +521,7 @@ export const App: React.FC = () => {
       }
     };
 
-    const unsubMenu = window.marklens?.onMenuAction(handleAction);
+    const unsubMenu = desktopApi.onMenuAction(handleAction);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
@@ -581,24 +568,21 @@ export const App: React.FC = () => {
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDraggingOver(false);
+    // Native OS drops are handled via Tauri's DragDropEvent in Rust;
+    // this fallback handles web-mode browser drops.
     const files = Array.from(e.dataTransfer.files);
     for (const file of files) {
-      const filePath = window.marklens?.getPathForFile(file);
-      if (filePath) {
-        await openFileByPath(filePath);
-      } else {
-        const text = await file.text();
-        const newTab: TabDoc = {
-          id: createId(),
-          title: file.name,
-          filePath: null,
-          content: text,
-          savedContent: text,
-          isDirty: false,
-        };
-        setTabs((prev) => [...prev, newTab]);
-        setActiveTabId(newTab.id);
-      }
+      const text = await file.text();
+      const newTab: TabDoc = {
+        id: createId(),
+        title: file.name,
+        filePath: null,
+        content: text,
+        savedContent: text,
+        isDirty: false,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabId(newTab.id);
     }
   };
 

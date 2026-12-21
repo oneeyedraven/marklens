@@ -9,7 +9,7 @@ import {
   FolderPlus,
   RefreshCw,
 } from 'lucide-react';
-import type { FileTreeNode, FolderData } from '../types/electron';
+import type { FileTreeNode, FolderData } from '../lib/desktopApi';
 
 interface SidebarProps {
   folder: FolderData | null;
