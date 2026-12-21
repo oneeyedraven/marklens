@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Built with Tauri v2](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
 [![Platform: Windows | macOS | Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-555555)]()
-[![GitHub Release](https://img.shields.io/github/v/release/your-username/marklens?label=Download)](https://github.com/your-username/marklens/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/oneeyedraven/marklens?label=Download)](https://github.com/oneeyedraven/marklens/releases)
 
 [Features](#-features) • [Why MarkLens?](#-why-marklens) • [Download & Install](#-download--install) • [Keyboard Shortcuts](#-keyboard-shortcuts) • [FAQ](#-frequently-asked-questions) • [Development](#-development)
 
@@ -56,7 +56,7 @@ Whether you need a default **Windows `.md` file viewer**, a distraction-free **m
 
 ## 📦 Download & Install
 
-Download the latest installer for your platform from the **[GitHub Releases](https://github.com/your-username/marklens/releases)** page:
+Download the latest installer for your platform from the **[GitHub Releases](https://github.com/oneeyedraven/marklens/releases)** page:
 
 - **Windows (x64)**: `MarkLens_1.0.0_x64-setup.exe` (NSIS installer) or `.msi`
 - **macOS (Apple Silicon / Intel)**: `MarkLens_1.0.0.dmg`
@@ -114,7 +114,7 @@ MarkLens is built with **Tauri v2 (Rust)**, which uses your operating system's b
 ### Run Locally
 
 ```bash
-git clone https://github.com/your-username/marklens.git
+git clone https://github.com/oneeyedraven/marklens.git
 cd marklens
 npm install
 npm run tauri:dev
